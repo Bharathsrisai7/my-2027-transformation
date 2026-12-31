@@ -288,8 +288,75 @@ button, input, select, textarea {
     z-index: 30;
   }
   .main-content {
-    padding: 20px 16px 72px;
+    padding: 20px 16px 96px;
   }
+  .mobile-bottom-nav {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    background: var(--surface-elevated);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border-top: 1px solid var(--border-glass);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    justify-content: space-around;
+    align-items: center;
+  }
+}
+
+@media (min-width: 961px) {
+  .mobile-bottom-nav {
+    display: none;
+  }
+}
+
+/* Lightweight Category Animations */
+@keyframes animFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes animTwinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+@keyframes animPulseSoft {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+@keyframes animWave {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(-4px); }
+}
+
+@keyframes animBloom {
+  0%, 100% { transform: scale(0.98); }
+  50% { transform: scale(1.04); }
+}
+
+.anim-float { animation: animFloat 3.6s ease-in-out infinite; transform-origin: center; }
+.anim-twinkle { animation: animTwinkle 2.4s ease-in-out infinite; transform-origin: center; }
+.anim-pulse-soft { animation: animPulseSoft 2.8s ease-in-out infinite; transform-origin: center; }
+.anim-wave { animation: animWave 2.6s ease-in-out infinite; }
+.anim-bloom { animation: animBloom 4s ease-in-out infinite; transform-origin: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-float, .anim-twinkle, .anim-pulse-soft, .anim-wave, .anim-bloom {
+    animation: none !important;
+  }
+}
+
+[data-animations='off'] .anim-float,
+[data-animations='off'] .anim-twinkle,
+[data-animations='off'] .anim-pulse-soft,
+[data-animations='off'] .anim-wave,
+[data-animations='off'] .anim-bloom {
+  animation: none !important;
 }
 
 /* Scrollbar */

@@ -1,12 +1,18 @@
 export type ThemeMode = 'sunset-dream' | 'midnight-galaxy' | 'elegant-light';
 
 export type NavPage =
+  | 'home'
   | 'dashboard'
   | 'missions'
-  | 'calendar'
+  | 'water'
+  | 'sleep'
+  | 'fitness'
+  | 'education'
   | 'goals'
-  | 'habits'
   | 'promises'
+  | 'achievements'
+  | 'motivation'
+  | 'calendar'
   | 'coach'
   | 'analytics'
   | 'journal'
@@ -82,7 +88,11 @@ export interface SleepSession {
 
 export interface ActiveTimers {
   workoutStartIso: string | null;
+  workoutPausedMs?: number;
   meditationStartIso: string | null;
+  studyStartIso?: string | null;
+  studyPausedMs?: number;
+  studySubject?: 'btechMinutes' | 'cyberMinutes' | 'codingMinutes' | 'skillMinutes';
 }
 
 export interface QuickCounters {
@@ -92,6 +102,7 @@ export interface QuickCounters {
   skillMinutes: number;
   exerciseMinutes: number;
   waterGlasses: number;
+  waterMl?: number;
   gitaShlokas: number;
   prayerDone: boolean;
   meditationMinutes: number;
@@ -166,6 +177,17 @@ export interface UserSettings {
     browserNotifications: boolean;
   };
   aiApiKey?: string;
+  animationsEnabled?: boolean;
 }
+
+export interface AchievementItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  unlocked: boolean;
+  progress: number; // 0-100
+  currentLabel: string;
+}
+
 
 

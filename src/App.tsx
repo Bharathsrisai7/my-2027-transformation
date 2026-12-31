@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  LayoutDashboard,
   CheckCircle2,
   Calendar,
   Target,
@@ -15,6 +14,14 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Sparkles,
+  Home,
+  Droplets,
+  Moon,
+  Dumbbell,
+  GraduationCap,
+  Trophy,
+  Flower2,
+  MoreHorizontal,
 } from 'lucide-react';
 import type { AppState, DayRecord, GoalItem, JournalEntry, NavPage, QuickCounters, ThemeMode, UserSettings } from './types';
 import {
@@ -31,12 +38,18 @@ import {
   generateRecoveryTasksForDay,
   getLocalTodayDateStr,
 } from './engine';
+import { HomeView } from './views/HomeView';
 import { DashboardView } from './views/DashboardView';
 import { MissionsView } from './views/MissionsView';
+import { WaterView } from './views/WaterView';
+import { SleepView } from './views/SleepView';
+import { FitnessView } from './views/FitnessView';
+import { EducationView } from './views/EducationView';
 import { CalendarView } from './views/CalendarView';
 import { GoalsView } from './views/GoalsView';
-import { HabitsView } from './views/HabitsView';
 import { PromisesView } from './views/PromisesView';
+import { AchievementsView } from './views/AchievementsView';
+import { MotivationView } from './views/MotivationView';
 import { CoachView } from './views/CoachView';
 import { AnalyticsView } from './views/AnalyticsView';
 import { JournalView } from './views/JournalView';
@@ -87,12 +100,13 @@ function loadInitialState(): AppState {
 
 export function App() {
   const [state, setState] = useState<AppState>(loadInitialState);
-  const [page, setPage] = useState<NavPage>('dashboard');
+  const [page, setPage] = useState<NavPage>('home');
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', state.theme);
+    document.documentElement.setAttribute('data-animations', state.settings.animationsEnabled === false ? 'off' : 'on');
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
@@ -259,6 +273,85 @@ export function App() {
     }
   };
 
+  const handleAddWaterMl = (deltaMl: number) => {
+    updateCurrentDay((day) => {
+      const qc: QuickCounters = { ...DEFAULT_QUICK_COUNTERS, ...(day.quickCounters ?? {}) };
+      const currentMl = qc.waterMl ?? qc.waterGlasses * 250;
+      const nextMl = Math.max(0, currentMl + deltaMl);
+      const nextGlasses = Math.round(nextMl / 250);
+      const updatedQc = { ...qc, waterMl: nextMl, waterGlasses: nextGlasses };
+      const litres = Number((nextMl / 1000).toFixed(2));
+      const missions = day.missions.map((m) =>
+        m.id.includes('water') ? evaluateMission({ ...m, actualValue: litres || null }) : m
+      );
+      return { ...day, quickCounters: updatedQc, missions, score: calculateDayScore(missions) };
+    });
+  };
+
+  const handleResetWater = () => {
+    updateCurrentDay((day) => {
+      const qc: QuickCounters = { ...DEFAULT_QUICK_COUNTERS, ...(day.quickCounters ?? {}) };
+      const updatedQc = { ...qc, waterMl: 0, waterGlasses: 0 };
+      const missions = day.missions.map((m) =>
+        m.id.includes('water') ? evaluateMission({ ...m, actualValue: null }) : m
+      );
+      return { ...day, quickCounters: updatedQc, missions, score: calculateDayScore(missions) };
+    });
+  };
+
+  const handleWorkoutTimer = (action: 'start' | 'pause' | 'complete') => {
+    const timers = state.activeTimers ?? { workoutStartIso: null, meditationStartIso: null };
+    if (action === 'start') {
+      setState((prev) => ({
+        ...prev,
+        activeTimers: { ...timers, workoutStartIso: new Date().toISOString() },
+      }));
+    } else if (action === 'pause') {
+      const elapsed = timers.workoutStartIso ? Date.now() - new Date(timers.workoutStartIso).getTime() : 0;
+      setState((prev) => ({
+        ...prev,
+        activeTimers: { ...timers, workoutStartIso: null, workoutPausedMs: (timers.workoutPausedMs ?? 0) + elapsed },
+      }));
+    } else {
+      const running = timers.workoutStartIso ? Date.now() - new Date(timers.workoutStartIso).getTime() : 0;
+      const totalMs = (timers.workoutPausedMs ?? 0) + running;
+      const mins = Math.max(1, Math.round(totalMs / 60000));
+      setState((prev) => ({
+        ...prev,
+        activeTimers: { ...timers, workoutStartIso: null, workoutPausedMs: 0 },
+      }));
+      handleQuickAddCounter('exerciseMinutes', mins);
+    }
+  };
+
+  const handleStudyTimer = (
+    action: 'start' | 'pause' | 'finish',
+    subject: 'btechMinutes' | 'cyberMinutes' | 'codingMinutes' | 'skillMinutes' = 'cyberMinutes'
+  ) => {
+    const timers = state.activeTimers ?? { workoutStartIso: null, meditationStartIso: null };
+    if (action === 'start') {
+      setState((prev) => ({
+        ...prev,
+        activeTimers: { ...timers, studyStartIso: new Date().toISOString(), studySubject: subject },
+      }));
+    } else if (action === 'pause') {
+      const elapsed = timers.studyStartIso ? Date.now() - new Date(timers.studyStartIso).getTime() : 0;
+      setState((prev) => ({
+        ...prev,
+        activeTimers: { ...timers, studyStartIso: null, studyPausedMs: (timers.studyPausedMs ?? 0) + elapsed, studySubject: subject },
+      }));
+    } else {
+      const running = timers.studyStartIso ? Date.now() - new Date(timers.studyStartIso).getTime() : 0;
+      const totalMs = (timers.studyPausedMs ?? 0) + running;
+      const mins = Math.max(1, Math.round(totalMs / 60000));
+      setState((prev) => ({
+        ...prev,
+        activeTimers: { ...timers, studyStartIso: null, studyPausedMs: 0 },
+      }));
+      handleQuickAddCounter(timers.studySubject ?? subject, mins);
+    }
+  };
+
   const handleToggleGraceDay = (isGrace: boolean, reason?: string) => {
     updateCurrentDay((day) => ({
       ...day,
@@ -286,14 +379,19 @@ export function App() {
   };
 
   const navItems: { id: NavPage; label: string; icon: React.ReactNode }[] = [
-    { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} /> },
-    { id: 'missions', label: 'Today’s Missions', icon: <CheckCircle2 size={18} /> },
-    { id: 'calendar', label: '2027 Calendar', icon: <Calendar size={18} /> },
+    { id: 'home', label: 'Home', icon: <Home size={18} /> },
+    { id: 'missions', label: 'Daily Tasks', icon: <CheckCircle2 size={18} /> },
+    { id: 'water', label: 'Water', icon: <Droplets size={18} /> },
+    { id: 'sleep', label: 'Sleep', icon: <Moon size={18} /> },
+    { id: 'fitness', label: 'Fitness', icon: <Dumbbell size={18} /> },
+    { id: 'education', label: 'Education', icon: <GraduationCap size={18} /> },
     { id: 'goals', label: 'Goals', icon: <Target size={18} /> },
-    { id: 'habits', label: 'Habits & Limits', icon: <Activity size={18} /> },
     { id: 'promises', label: 'Promises', icon: <ShieldCheck size={18} /> },
+    { id: 'achievements', label: 'Achievements', icon: <Trophy size={18} /> },
+    { id: 'motivation', label: 'Motivation', icon: <Flower2 size={18} /> },
+    { id: 'calendar', label: '2027 Calendar', icon: <Calendar size={18} /> },
     { id: 'coach', label: 'AI Coach', icon: <Brain size={18} /> },
-    { id: 'analytics', label: 'Reviews & Analytics', icon: <BarChart3 size={18} /> },
+    { id: 'analytics', label: 'Analytics', icon: <BarChart3 size={18} /> },
     { id: 'journal', label: 'Journal', icon: <BookOpen size={18} /> },
     { id: 'settings', label: 'Settings', icon: <Settings size={18} /> },
   ];
@@ -377,6 +475,21 @@ export function App() {
 
           {/* Main Content */}
           <main className="main-content">
+            {page === 'home' && (
+              <HomeView
+                day={currentDay}
+                days={state.days}
+                goals={state.goals}
+                settings={state.settings}
+                streak={streak}
+                bestStreak={Math.max(streak, state.bestStreak ?? 0)}
+                onNavigate={setPage}
+                onOneClickToggleMission={handleOneClickToggleMission}
+                onAddWaterMl={handleAddWaterMl}
+                onQuickAddCounter={handleQuickAddCounter}
+                onSleepAction={(act) => handleSleepAction(act)}
+              />
+            )}
             {page === 'dashboard' && (
               <DashboardView
                 day={currentDay}
@@ -394,6 +507,52 @@ export function App() {
                 onTimerAction={handleTimerAction}
               />
             )}
+            {page === 'water' && (
+              <WaterView
+                day={currentDay}
+                settings={state.settings}
+                onAddWaterMl={handleAddWaterMl}
+                onResetWater={handleResetWater}
+                onUpdateSettings={(patch: Partial<UserSettings>) =>
+                  setState((prev) => ({ ...prev, settings: { ...prev.settings, ...patch } }))
+                }
+              />
+            )}
+            {page === 'sleep' && (
+              <SleepView
+                day={currentDay}
+                days={state.days}
+                settings={state.settings}
+                onSleepAction={handleSleepAction}
+              />
+            )}
+            {page === 'fitness' && (
+              <FitnessView
+                day={currentDay}
+                days={state.days}
+                settings={state.settings}
+                activeTimers={state.activeTimers ?? { workoutStartIso: null, meditationStartIso: null }}
+                onQuickAddCounter={handleQuickAddCounter}
+                onWorkoutTimer={handleWorkoutTimer}
+              />
+            )}
+            {page === 'education' && (
+              <EducationView
+                day={currentDay}
+                activeTimers={state.activeTimers ?? { workoutStartIso: null, meditationStartIso: null }}
+                onQuickAddCounter={handleQuickAddCounter}
+                onStudyTimer={handleStudyTimer}
+              />
+            )}
+            {page === 'achievements' && (
+              <AchievementsView
+                days={state.days}
+                streak={streak}
+                bestStreak={Math.max(streak, state.bestStreak ?? 0)}
+                settings={state.settings}
+              />
+            )}
+            {page === 'motivation' && <MotivationView selectedDate={state.selectedDate} />}
             {page === 'missions' && (
               <MissionsView
                 day={currentDay}
@@ -424,16 +583,6 @@ export function App() {
                 }
                 onAddGoal={(goal: GoalItem) => setState((prev) => ({ ...prev, goals: [goal, ...prev.goals] }))}
                 onDeleteGoal={(goalId) => setState((prev) => ({ ...prev, goals: prev.goals.filter((g) => g.id !== goalId) }))}
-              />
-            )}
-            {page === 'habits' && (
-              <HabitsView
-                day={currentDay}
-                settings={state.settings}
-                onUpdateSettings={(patch: Partial<UserSettings>) =>
-                  setState((prev) => ({ ...prev, settings: { ...prev.settings, ...patch } }))
-                }
-                onUpdateMission={handleUpdateMission}
               />
             )}
             {page === 'promises' && (
@@ -516,6 +665,62 @@ export function App() {
           </main>
         </div>
       </div>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav className="mobile-bottom-nav">
+        {[
+          { id: 'home' as NavPage, label: 'Home', icon: <Home size={18} /> },
+          { id: 'missions' as NavPage, label: 'Tasks', icon: <CheckCircle2 size={18} /> },
+          { id: 'water' as NavPage, label: 'Trackers', icon: <Activity size={18} /> },
+          { id: 'goals' as NavPage, label: 'Goals', icon: <Target size={18} /> },
+        ].map((item) => {
+          const active = page === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => {
+                setPage(item.id);
+                setMobileOpen(false);
+              }}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 3,
+                background: 'transparent',
+                border: 'none',
+                color: active ? 'var(--accent-gold)' : 'var(--text-muted)',
+                fontSize: '0.68rem',
+                fontWeight: active ? 600 : 500,
+                padding: '4px 10px',
+                cursor: 'pointer',
+              }}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+        <button
+          onClick={() => setMobileOpen((o) => !o)}
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 3,
+            background: 'transparent',
+            border: 'none',
+            color: mobileOpen ? 'var(--accent-gold)' : 'var(--text-muted)',
+            fontSize: '0.68rem',
+            fontWeight: 500,
+            padding: '4px 10px',
+            cursor: 'pointer',
+          }}
+        >
+          <MoreHorizontal size={18} />
+          <span>More</span>
+        </button>
+      </nav>
     </div>
   );
 }

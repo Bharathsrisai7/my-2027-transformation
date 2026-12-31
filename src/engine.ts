@@ -1,4 +1,5 @@
 import type {
+  AchievementItem,
   CoachAnalysis,
   DayRecord,
   GoalItem,
@@ -538,4 +539,87 @@ export function generateRecoveryTasksForDay(day: DayRecord): RecoveryTask[] {
     }
   });
   return tasks;
+}
+
+export function computeAchievements(
+  days: Record<string, DayRecord>,
+  streak: number,
+  bestStreak: number,
+  settings: UserSettings
+): AchievementItem[] {
+  const allDays = Object.values(days);
+  const completedDays = allDays.filter((d) => d.score !== null && d.score >= 50).length;
+  const maxStreak = Math.max(streak, bestStreak);
+
+  const waterDays = allDays.filter((d) => {
+    const ml = d.quickCounters?.waterMl ?? (d.quickCounters?.waterGlasses ?? 0) * 250;
+    return ml >= settings.waterTargetLitres * 1000;
+  }).length;
+
+  const totalStudyMins = allDays.reduce((sum, d) => {
+    const qc = d.quickCounters;
+    if (!qc) return sum;
+    return sum + qc.btechMinutes + qc.cyberMinutes + qc.codingMinutes + qc.skillMinutes;
+  }, 0);
+
+  const totalFitnessMins = allDays.reduce((sum, d) => sum + (d.quickCounters?.exerciseMinutes ?? 0), 0);
+
+  return [
+    {
+      id: 'first-day',
+      title: 'First Day Completed',
+      subtitle: 'Complete your first day with 50%+ score',
+      unlocked: completedDays >= 1,
+      progress: Math.min(100, completedDays * 100),
+      currentLabel: `${completedDays}/1 day`,
+    },
+    {
+      id: 'streak-7',
+      title: '7-Day Streak',
+      subtitle: 'Maintain consistency for 7 straight days',
+      unlocked: maxStreak >= 7,
+      progress: Math.min(100, Math.round((maxStreak / 7) * 100)),
+      currentLabel: `${maxStreak}/7 days`,
+    },
+    {
+      id: 'streak-30',
+      title: '30-Day Streak',
+      subtitle: 'Unbreakable 30-day discipline',
+      unlocked: maxStreak >= 30,
+      progress: Math.min(100, Math.round((maxStreak / 30) * 100)),
+      currentLabel: `${maxStreak}/30 days`,
+    },
+    {
+      id: 'water-goal',
+      title: 'Water Goal Completed',
+      subtitle: 'Hit your daily hydration target',
+      unlocked: waterDays >= 1,
+      progress: Math.min(100, waterDays * 100),
+      currentLabel: `${waterDays} day(s)`,
+    },
+    {
+      id: 'study-milestone',
+      title: 'Study Milestone (10h)',
+      subtitle: 'Log 10 hours of focused study',
+      unlocked: totalStudyMins >= 600,
+      progress: Math.min(100, Math.round((totalStudyMins / 600) * 100)),
+      currentLabel: `${(totalStudyMins / 60).toFixed(1)}/10 hrs`,
+    },
+    {
+      id: 'fitness-milestone',
+      title: 'Fitness Milestone (5h)',
+      subtitle: 'Log 5 hours of exercise & workouts',
+      unlocked: totalFitnessMins >= 300,
+      progress: Math.min(100, Math.round((totalFitnessMins / 300) * 100)),
+      currentLabel: `${(totalFitnessMins / 60).toFixed(1)}/5 hrs`,
+    },
+    {
+      id: 'monthly-transformation',
+      title: 'Monthly Transformation',
+      subtitle: 'Complete 30 days in 2027',
+      unlocked: completedDays >= 30,
+      progress: Math.min(100, Math.round((completedDays / 30) * 100)),
+      currentLabel: `${completedDays}/30 days`,
+    },
+  ];
 }
