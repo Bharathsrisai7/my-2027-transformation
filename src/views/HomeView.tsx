@@ -234,9 +234,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
             MY 2027 – THE YEAR OF TRANSFORMATION
           </h1>
 
-          <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', fontStyle: 'italic' }}>
+          <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', fontStyle: 'italic', marginBottom: 16 }}>
             “{quote}”
           </p>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            <button className="btn-primary" onClick={() => onNavigate('missions')}>
+              Start My Day <ArrowRight size={15} />
+            </button>
+            <button className="btn-secondary" onClick={() => onNavigate('calendar')}>
+              2027 Calendar
+            </button>
+          </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
